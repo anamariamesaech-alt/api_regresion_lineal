@@ -2,10 +2,11 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 import pandas as pd
+from sklearn.linear_model import LinearRegression
 
 app = FastAPI(
     title="API CRUD - Regresión Lineal",
-    description="API para administrar los datos originales del ejercicio.",
+    description="API para administrar los datos originales del ejercicio y realizar predicciones.",
     version="1.0.0"
 )
 
@@ -27,6 +28,14 @@ datos = pd.DataFrame({
 class DatoEntrada(BaseModel):
     Tiempo_horas: float = Field(gt=0)
     Temperatura: float
+
+
+# ==========================================
+# MODELO PARA RECIBIR LA PREDICCION
+# ==========================================
+
+class PrediccionEntrada(BaseModel):
+    Tiempo_horas: float = Field(gt=0)
 
 
 # ==========================================
@@ -128,4 +137,38 @@ def eliminar_dato(id: int):
     return {
         "mensaje": "Dato eliminado correctamente",
         "id_eliminado": id
+    }
+
+
+# ==========================================
+# POST: PREDECIR TEMPERATURA
+# ==========================================
+
+@app.post("/predecir")
+def predecir_temperatura(datos_entrada: PrediccionEntrada):
+
+    # Variable independiente
+    X = datos[["Tiempo_horas"]]
+
+    # Variable dependiente
+    y = datos["Temperatura"]
+
+    # Crear y entrenar el modelo
+    modelo = LinearRegression()
+    modelo.fit(X, y)
+
+    # Obtener las horas ingresadas
+    horas = datos_entrada.Tiempo_horas
+
+    # Realizar la prediccion
+    prediccion = modelo.predict(
+        pd.DataFrame({
+            "Tiempo_horas": [horas]
+        })
+    )
+
+    # Retornar el resultado
+    return {
+        "Tiempo_horas": horas,
+        "Temperatura_predicha": round(float(prediccion[0]), 2)
     }
